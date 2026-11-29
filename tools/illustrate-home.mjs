@@ -59,7 +59,8 @@ const grid = async (board) => {
   const rowWhite = (y) => { let n = 0; for (let x = 0; x < W; x += 4) n += white(data[y * W + x]); return n / (W / 4) > 0.97; };
   const spans = (len, isWhite) => { const out = []; let start = null; for (let i = 0; i <= len; i++) { const w = i === len || isWhite(i); if (!w && start === null) start = i; if (w && start !== null) { if (i - start > len / 10) out.push([start, i]); start = null; } } return out; };
   const cols = spans(W, colWhite), rows = spans(H, rowWhite);
-  if (cols.length === 4 && rows.length === 4) return { cols, rows };
+  // Boards are asked for as 4x4, but the model sometimes draws more rows (4x5 for 18 pages): follow the gutters it drew.
+  if (cols.length >= 2 && rows.length >= 2) return { cols, rows };
   // fall back to an even split
   const even = (len) => [0, 1, 2, 3].map((i) => [Math.round((i * len) / 4) + 6, Math.round(((i + 1) * len) / 4) - 6]);
   console.warn(`${board}: grid ${cols.length}x${rows.length}, using an even split`);
@@ -69,7 +70,7 @@ const grid = async (board) => {
 async function cutPanel(boardName, panel) {
   const board = join(dir, 'boards', `${boardName}.jpg`);
   const { cols, rows } = await grid(board);
-  const [x0, x1] = cols[(panel - 1) % 4], [y0, y1] = rows[Math.floor((panel - 1) / 4)];
+  const [x0, x1] = cols[(panel - 1) % cols.length], [y0, y1] = rows[Math.floor((panel - 1) / cols.length)];
   return sharp(board).extract({ left: x0 + 3, top: y0 + 3, width: x1 - x0 - 6, height: y1 - y0 - 6 }).resize(1024, 768, { fit: 'cover' }).toBuffer();
 }
 
