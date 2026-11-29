@@ -73,7 +73,7 @@ edit. Spell out the pose when anatomy goes wrong ("legs straight and together, f
 ## The model
 
 - **gpt-image-2** (OpenAI) via **OpenRouter**, since Oct 2026. Key: `OPENROUTER_API_TOKEN` in the environment
-  (it has a $5/week limit). About 30 seconds per picture; `pages` draws 5 at once, so a chapter takes about a minute.
+  (it has a weekly spending cap, $10 since Nov 2026, on top of the account balance). About 30 seconds per picture; `pages` draws 5 at once, so a chapter takes about a minute.
 - Call: `POST https://openrouter.ai/api/v1/images` (the dedicated image endpoint: chat/completions refuses this model),
   JSON body: `model`, `prompt`, `quality` (`medium`), `aspect_ratio` (`4:3`, sheets `3:4`), `n: 1`, and
   `input_references`: up to 16 `{ type: "image_url", image_url: { url: "data:image/jpeg;base64,..." } }`.
@@ -323,3 +323,73 @@ the cast first (approved), then each drawing alone with the key and a note of wh
 
 **Describe the picture yourself, don't trust the model to read it.** The image models misread the drawings: a soldier became the king, Drake walked instead of riding, a river appeared from nowhere (007), Worm and Vulcan swapped colors (079), underground rooms went outdoors. Claude reads the drawings better than they do. So before coloring, write each picture's description from looking at the original and reading its page of the story: who is where, doing what, on what, and where it happens; and say what is NOT in it when the model is likely to add it (no crown, no river). After, compare each result with its original and its text, and redo what's wrong.
 `recolor.mjs cover <book> <model> 5:4 <picture>` does the same for a book with no cover of its own: Mittu's cover was a low-resolution page picture (832px, blurry edges); Nano Banana Pro redrew it sharp and wider, the artwork unchanged ($0.14).
+
+## A book from home with a style reference (Wild Kratts book 2, Nov 29)
+
+A new story written for Yara as a book from home (kind "book", private to her account), drawn to match an earlier
+book: `tools/illustrate-home.mjs`. It is the Julia and Toby method (sheets, then a board, then every page redrawn
+from its panel) with three changes: it works on one long book, so a board covers a range of pages; the first
+reference for sheets and boards is a page from the earlier book (`content/art/<art>/style.jpg`), which is how the new
+book got the same red sub and the same cartoon look; and `contact` lays out plan, take 1 and take 2 for each page side
+by side, which is how the takes get chosen.
+
+The steps, for 54 pages in 7 chapters:
+
+1. Sheets: 2 candidates per character, about 11 cents per character. Look at all of them together and copy the picks.
+2. Boards: one per one or two chapters (7 to 15 drawn pages each), each passing on the board before it. About 16 cents each.
+   Look at every numbered board before redrawing: what a board gets wrong, every redraw from it gets wrong too, unless a note fixes it.
+3. Redraws: two takes per page, run two pages at a time. About 13 cents a page.
+4. `contact` for 4 pages at a time, pick with `use`, redraw the misses with a short note.
+
+The whole book came to about $10: $1 of sheets, $0.80 of boards, the rest redraws and retries.
+
+**Money and limits.** The OpenRouter key has a weekly cap ($10) separate from the account balance, and the account
+holds back budget for each image still being drawn: with $2 left, 4 images at once got `402 in_flight_budget_exhausted`
+even though each costs 6 cents. A whole book needs more than one week's cap; check `/api/v1/key` (`limit_remaining`)
+and `/api/v1/credits` before starting, and ask Eli for headroom up front instead of stopping halfway.
+
+### What the model did, and what fixed it
+
+- **It draws people the text names, even when the style says not to.** The style said "no humans are drawn", and the
+  board prompt said the brothers appear only as silhouettes; the boards drew them anyway, as cartoon men in blue and
+  green caps, in a third of the panels. The redraw note "No people: the two men appear only as two small dark
+  silhouettes behind the sub's glass dome" worked every time. So expect to fix it in the redraw, and choose panels
+  knowing the note will remove the people.
+- **A sheet passed as a reference gets drawn.** Pages set inside the sub, with the sub's sheet in their cast, got a toy-sized
+  sub sitting in the cabin. A page's `cast` lists only what is visible in the picture: inside a vehicle, leave the vehicle out.
+- **It fills crowds with famous designs.** Asked for "Pip's pals" on a reef, the board drew clownfish and a blue tang.
+  Name the species of background characters in the board note ("other parrotfish in different colours").
+  A note in the redraw doesn't remove what the panel already has: change the board, or choose another panel.
+- **A sequence in the text becomes copies in the picture.** "It gets out of its box. Then it gets out of the next box.
+  Then it gets out of a box inside a box" drew three honey badgers. Ask for "only ONE honey badger" and show the rest
+  as empty boxes.
+- **Anatomy goes cartoon when an animal acts like a person.** The squid pointed with a human hand on the end of its
+  arm; the aye-aye's long finger came out as a stick it was holding; the colossal squid drifted into an octopus (round
+  head, no fins). Notes that worked: "a squid, not an octopus: a long pointed body with two fins at the top end, eight
+  arms and two longer tentacles"; "its own very long, bony middle finger, part of its hand, not a stick".
+- **It takes the setting literally.** A fish lay on the floor of the sub's dry cabin, because the panel had it there.
+  Say where each animal can be ("Pip is outside in the sea").
+- **Notes are short and say what to show, not how to pose.** The same lesson as Julia and Toby.
+
+### Real photos in a drawn book
+
+Eli wanted some real photos of the animals among the drawings, with the text pointing at them ("This is a real one.
+Look at its claws."). One per animal, six in the book.
+
+- **Wikimedia Commons** search works well through the API (`generator=search`, `gsrnamespace=6`, `filetype:bitmap` in
+  the query, `prop=imageinfo` with `extmetadata` for `LicenseShortName` and `Artist`). But downloading from a script
+  soon gets `429 ... does not comply with our robot policy`: Wikimedia wants a User-Agent with contact details, and
+  we don't put Eli's in requests.
+- **iNaturalist** has no such problem: `api.inaturalist.org/v1/observations?taxon_name=<latin name>&photo_license=cc-by,cc0&quality_grade=research&order_by=votes`
+  gives photos with `license_code` and `attribution`; swap `square` for `original` in the URL for the full size.
+  Good for animals; Commons is better for scenes (a mother and calf sperm whale, a lion mid-roar).
+- Crop to 4:3 with sharp's attention strategy (`resize(1280, 960, { fit: 'cover', position: sharp.strategy.attention })`),
+  then look at each crop. Choose photos that are friendly at five: no kills, no teeth bared at the camera.
+- Credit each one: the page's `credit` field ("Aye-aye, by Barry Stewart, CC BY, iNaturalist"), and all of them in the book's `source`.
+
+### Private books in a public repo
+
+A book from home lives in `content/home/<id>/`, which git-crypt encrypts. In a cloud session without the git-crypt
+key, git would commit it as plain text, so don't: list the folder in `.git/info/exclude` and keep the served copies
+in D1 and R2. Characters from a TV show stay out of the drawings (animals and our own sub only); the art file and
+sheets for such a book stay with it.
