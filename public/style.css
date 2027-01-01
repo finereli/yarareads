@@ -303,6 +303,11 @@ button { border: none; background: none; cursor: pointer; padding: 0; }
 .pop .actions .speak { width: 60px; height: 56px; padding: 0; justify-content: center; border-radius: 18px; }
 .pop .actions .speak .icon { font-size: 28px; }
 
+/* A picture page (a picture and no text): the whole picture, contained, never cropped. */
+.sheet.picture-page { padding: 20px; }
+.sheet.picture-page .picture { width: 100%; height: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.sheet.picture-page .picture img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 16px; display: block; }
+
 /* Title page: the whole cover (contain, never cropped) and the book's name, side by side when there's room. */
 .sheet.title-page { flex-direction: column; align-items: stretch; padding: 0; gap: 0; }
 .title-page .cover-art { flex: 1 1 auto; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 24px 24px 8px; }

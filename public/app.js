@@ -356,6 +356,9 @@ async function showReader(id, pageIndex) {
   }
 
   const page = story.pages[pageIndex];
+  // A page with a picture and no text is a picture page: the whole picture, never cropped, on its own page (Wild Kratts,
+  // Jan 1: pictures on a few pages of their own read better than a picture on every page of text).
+  const pictureOnly = !!page.image && !page.text.trim();
   // A book in chapters: the dots and the contents are for the chapter she's in.
   const parts = chapters(story);
   const ch = parts.findLast((c) => c.start <= pageIndex);
@@ -373,7 +376,7 @@ async function showReader(id, pageIndex) {
   fullest = story.fit === 'book' ? {
     key: `${id}:${story.pages.length}`,
     pages: story.pages.map((p, i) => ({ i, image: !!p.image, length: (p.chapter || '').length + 30 * !!p.chapter + p.text.length }))
-      .filter((p) => p.image === !!page.image).sort((a, b) => b.length - a.length).slice(0, 6).map((p) => pageHtml(p.i)),
+      .filter((p) => p.length && p.image === !!page.image) // a picture page (no text) has nothing to measure.sort((a, b) => b.length - a.length).slice(0, 6).map((p) => pageHtml(p.i)),
   } : null;
   // The next two pages' pictures load while she reads this one (a new picture can take a second or two to arrive).
   for (const p of story.pages.slice(pageIndex + 1, pageIndex + 3)) if (p.image) new Image().src = pictureUrl(p.image);
@@ -387,10 +390,11 @@ async function showReader(id, pageIndex) {
         <div class="title">${esc(story.title)}</div>
         ${parts.length ? `<button class="round press" data-act="contents" aria-label="Chapters">${ICONS.contents}</button>` : '<span class="spacer"></span>'}
       </div>
+      ${pictureOnly ? `<div class="sheet picture-page"><div class="picture"><img src="${pictureUrl(page.image)}" alt=""></div></div>` : `
       <div class="sheet ${page.image ? 'with-picture' : ''} ${story.fit === 'book' ? 'book-fit' : ''}">
         ${page.image ? `<div class="picture"><img src="${pictureUrl(page.image)}" alt=""></div>` : ''}
         <div class="text">${pageHtml(pageIndex)}</div>
-      </div>
+      </div>`}
       <div class="nav">
         <button class="round press" data-act="prev" ${pageIndex === 0 && story.kind !== 'book' ? 'disabled' : ''} aria-label="Back">${ICONS.prev}</button>
         <div class="progress">${to - from > 16

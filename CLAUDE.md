@@ -110,6 +110,11 @@ Never loosen the inventory to make a story pass.
   the chapter's pages, a list button opens the chapters, and finishing a chapter shows "End of Chapter N" with the next
   one (event `chapter`, its page is where the next starts, so the library picks up there and says "On chapter N").
   A book with no `chapter` on any page reads as before.
+- **Picture pages** (Jan 1): a page with an `image` and empty `text` is a picture page: the whole picture, contained, on a
+  page of its own. The Wild Kratts books had a picture on every page, which was distracting, and the drawings of the sub and
+  the brothers weren't good; Eli kept only the animals (the real photos, and drawings without the sub), each on its own page
+  after its text. `tools/picture-pages.mjs` rebuilds a book this way from `PICKS` (page indices); run it on the encrypted
+  book.json too, or the next push brings every picture back.
 - **Title page** (Oct 23): a book from home opens on `#/cover/<id>` (from the library when there's no place to pick up from, and
   back from page 1): the whole cover (`coverImage`, contained, never cropped), the series and number (`bookSeries`/`bookNumber`
   , which also label the library card), the title (tappable) and
