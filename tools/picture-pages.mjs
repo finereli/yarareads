@@ -10,8 +10,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 export const PICKS = {
-  // The Whale and the Squid: the whales and the squid, no sub. The squid drawings that came out as octopuses are out.
-  'wild-kratts-1': [5, 9, 11, 22, 24, 32, 36],
+  // The Whale and the Squid: the whales and the squid, no sub. A squid has an eye on each side of its head, so only the
+  // squid drawings that show one eye are in: most of the others have both on the front, like a face (Eli, Jan 1).
+  'wild-kratts-1': [5, 9, 11, 13, 15, 24, 28, 36],
   // Lamps in the Deep: the six real photos, and the animal drawings without the sub.
   'wild-kratts-2': [1, 3, 15, 30, 33, 40, 43, 46, 47, 52],
 };
@@ -20,8 +21,18 @@ export const PICKS = {
 // left the card half empty; 200 is about 40 words, as in Dragon Masters (Eli, Jan 1).
 export const REPAGE = { 'wild-kratts-1': 200 };
 
+// Lines to change, [from, to]. "Only one animal has an eye that big" was heard as the squid having one eye (Eli, Jan 1).
+export const FIXES = {
+  'wild-kratts-1': [['Only one animal has an eye that big. A giant squid!', 'Only a giant squid has eyes that big!']],
+};
+
 const PICTURE = ['image', 'photo', 'credit'];
 const DRAWING_NOTES = ['cast', 'panel']; // how a page's picture was drawn: meaningless once it has none
+
+export function fixText(book, fixes = FIXES[book.id] || []) {
+  const change = (text) => fixes.reduce((t, [from, to]) => t.replace(from, to), text);
+  return { ...book, pages: book.pages.map((p) => ({ ...p, text: change(p.text) })) };
+}
 
 export function picturePages(book, picks = PICKS[book.id]) {
   if (!picks) throw new Error(`no picks for ${book.id}`);
@@ -66,7 +77,7 @@ function cut(run, target) {
       // carrying on a speech ('"Deep enough to...'), or with a word whose meaning stayed on the page before ("Its suckers").
       const next = parts[j]?.text || '';
       const split = (text.match(/"/g) || []).length % 2 ? 1e6 : 0;
-      const loose = j < n && !parts[j - 1].ends ? 2500 + (next.startsWith('"') ? 1e5 : /^(It|Its|He|His|She|Her|They|Their|And|But)\b/.test(next) ? 8000 : 0) : 0;
+      const loose = j < n && !parts[j - 1].ends ? 2500 + (next.startsWith('"') ? 1e5 : /^(It|Its|He|His|She|Her|They|Their|And|But|This|That|All that)\b/.test(next) ? 8000 : 0) : 0;
       const over = Math.max(0, text.length - target * 1.2) ** 2;
       const cost = best[i].cost + (text.length - target) ** 2 + 4 * over + split + loose;
       if (cost < best[j].cost) best[j] = { cost, i, text };
@@ -80,7 +91,7 @@ function cut(run, target) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [src, out = src] = process.argv.slice(2);
-  const book = repage(picturePages(JSON.parse(readFileSync(src, 'utf8'))));
+  const book = repage(picturePages(fixText(JSON.parse(readFileSync(src, 'utf8')))));
   writeFileSync(out, JSON.stringify(book, null, 2) + '\n');
   console.log(`${book.id}: ${book.pages.length} pages, ${book.pages.filter((p) => p.image).length} of them pictures`);
 }
