@@ -372,11 +372,11 @@ async function showReader(id, pageIndex) {
     ? `<div class="chapter-head"><span class="chapter-num">Chapter ${chapters(story).findLast((c) => c.start <= i).n}</span><span class="chapter-title">${tappable(story.pages[i].chapter)}</span></div>` : '');
   const pageHtml = (i) => heading(i) + tappable(story.pages[i].text);
   // fit: "book" (a book we cut into pages ourselves) keeps one text size on every page: the size its fullest pages need.
-  // fitPage measures the longest few, with or without a picture like this one.
+  // fitPage measures the longest few, with or without a picture like this one (a picture page has no text to measure).
   fullest = story.fit === 'book' ? {
     key: `${id}:${story.pages.length}`,
     pages: story.pages.map((p, i) => ({ i, image: !!p.image, length: (p.chapter || '').length + 30 * !!p.chapter + p.text.length }))
-      .filter((p) => p.length && p.image === !!page.image) // a picture page (no text) has nothing to measure.sort((a, b) => b.length - a.length).slice(0, 6).map((p) => pageHtml(p.i)),
+      .filter((p) => p.length && p.image === !!page.image).sort((a, b) => b.length - a.length).slice(0, 6).map((p) => pageHtml(p.i)),
   } : null;
   // The next two pages' pictures load while she reads this one (a new picture can take a second or two to arrive).
   for (const p of story.pages.slice(pageIndex + 1, pageIndex + 3)) if (p.image) new Image().src = pictureUrl(p.image);

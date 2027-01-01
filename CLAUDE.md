@@ -115,6 +115,10 @@ Never loosen the inventory to make a story pass.
   the brothers weren't good; Eli kept only the animals (the real photos, and drawings without the sub), each on its own page
   after its text. `tools/picture-pages.mjs` rebuilds a book this way from `PICKS` (page indices); run it on the encrypted
   book.json too, or the next push brings every picture back.
+  It also repages a book in `REPAGE` (the whale book, 37 short text pages to 25 of ~200 characters): breaks fall between
+  sentences, never inside a speech or before a stray "Its", and each picture stays after its text. Sideways, a text-only page
+  of a `fit: "book"` book uses the whole card (44ch). After touching `fullest` in app.js, check that every page of a book
+  has the same font size: on Jan 1 a comment in the middle of that line cut off the rest and every page shrank on its own.
 - **Title page** (Oct 23): a book from home opens on `#/cover/<id>` (from the library when there's no place to pick up from, and
   back from page 1): the whole cover (`coverImage`, contained, never cropped), the series and number (`bookSeries`/`bookNumber`
   , which also label the library card), the title (tappable) and
